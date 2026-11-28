@@ -71,7 +71,30 @@ button {
   transition: transform .08s;
 }
 button:active { transform: translateY(3px); box-shadow: 0 1px 0 #c79a2a; }
-button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+button:focus-visible, .share:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.actions { display: flex; flex-direction: column; gap: 10px; }
+.share {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  font-weight: 700; font-size: 16px; text-decoration: none;
+  color: var(--ink); background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(243, 238, 221, 0.35);
+  border-radius: 999px; padding: 12px 20px;
+}
+.share:hover { background: rgba(255,255,255,0.12); }
+.share svg { width: 16px; height: 16px; fill: currentColor; }
+.rank { text-align: left; display: flex; flex-direction: column; gap: 6px; }
+.rank-title { font-size: 12px; letter-spacing: 0.08em; color: var(--muted); text-align: center; }
+.rank ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-variant-numeric: tabular-nums; }
+.rank li {
+  display: grid; grid-template-columns: 2.2em 1fr auto; align-items: baseline; gap: 8px;
+  padding: 5px 10px; border-radius: 10px; font-size: 14px;
+}
+.rank li .pos { font-weight: 900; color: var(--muted); }
+.rank li .pts { font-weight: 900; color: var(--gold); }
+.rank li .date { color: var(--muted); font-size: 12px; }
+.rank li.top .pos { color: var(--gold); }
+.rank li.new { background: rgba(255, 207, 90, 0.16); }
+.rank .empty { font-size: 13px; color: var(--muted); text-align: center; margin: 0; }
 </style>
 
 <div class="app">
@@ -93,6 +116,10 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
           <li><span class="chip" style="color:var(--rose)">●</span>いん石はよけてね（3回でおわり）</li>
         </ul>
         <p class="muted">指でなぞる・マウス・←→キーで動かせます</p>
+        <div class="rank">
+          <div class="rank-title">あなたのランキング TOP5</div>
+          <ol id="rankStart"></ol>
+        </div>
         <button id="startBtn" type="button">スタート</button>
       </div>
     </div>
@@ -102,7 +129,17 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
         <h2>おしまい</h2>
         <p class="big" id="finalScore">0</p>
         <p id="overMsg"></p>
-        <button id="retryBtn" type="button">もう一回</button>
+        <div class="rank">
+          <div class="rank-title">あなたのランキング TOP5</div>
+          <ol id="rankOver"></ol>
+        </div>
+        <div class="actions">
+          <button id="retryBtn" type="button">もう一回</button>
+          <a class="share" id="shareLink" href="https://x.com/intent/post" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+            結果をXでシェア
+          </a>
+        </div>
       </div>
     </div>
   </div>
@@ -124,6 +161,52 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
   let best = 0;
   try { best = parseInt(localStorage.getItem('hoshi-best') || '0', 10) || 0; } catch (e) {}
   bestEl.textContent = best;
+
+  // personal ranking (top 5, kept in this browser)
+  const GAME_URL = 'https://claude.ai/artifact/QEf9LmNvj5TSqdjUeyYLsm';
+  let records = [];
+  try {
+    const raw = JSON.parse(localStorage.getItem('hoshi-records') || '[]');
+    if (Array.isArray(raw)) records = raw.filter(r => r && Number.isFinite(r.s)).slice(0, 5);
+  } catch (e) {}
+  if (best > 0 && !records.length) records = [{ s: best, d: '' }];
+  best = Math.max(best, records[0] ? records[0].s : 0);
+  bestEl.textContent = best;
+
+  function addRecord(s) {
+    const now = new Date();
+    const rec = { s, d: (now.getMonth() + 1) + '/' + now.getDate(), id: now.getTime() };
+    records.push(rec);
+    records.sort((a, b) => b.s - a.s || (b.id || 0) - (a.id || 0));
+    records = records.slice(0, 5);
+    try { localStorage.setItem('hoshi-records', JSON.stringify(records)); } catch (e) {}
+    const idx = records.indexOf(rec);
+    return idx; // -1 if not in top 5
+  }
+
+  function renderRank(ol, newIdx) {
+    ol.replaceChildren();
+    if (!records.length) {
+      const p = document.createElement('p');
+      p.className = 'empty';
+      p.textContent = 'まだ記録がありません';
+      ol.appendChild(p);
+      return;
+    }
+    const medals = ['1位', '2位', '3位', '4位', '5位'];
+    records.forEach((r, i) => {
+      const li = document.createElement('li');
+      if (i === 0) li.classList.add('top');
+      if (i === newIdx) li.classList.add('new');
+      const pos = document.createElement('span'); pos.className = 'pos'; pos.textContent = medals[i];
+      const pts = document.createElement('span'); pts.className = 'pts'; pts.textContent = r.s + ' 点';
+      const date = document.createElement('span'); date.className = 'date';
+      date.textContent = i === newIdx ? 'NEW!' : (r.d || '');
+      li.append(pos, pts, date);
+      ol.appendChild(li);
+    });
+  }
+  renderRank(document.getElementById('rankStart'), -1);
 
   // background twinkle stars
   let bgStars = [];
@@ -381,8 +464,17 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
     } else if (score >= 50) msg = '星あつめの達人ですね。';
     else if (score >= 20) msg = 'いい調子！もっといけそう。';
     else msg = 'コツをつかめばもっと集まるよ。';
+    const newIdx = addRecord(score);
+    if (newIdx > 0) msg = `ランキング${newIdx + 1}位に入りました！`;
     document.getElementById('finalScore').textContent = score + ' 点';
     document.getElementById('overMsg').textContent = msg;
+    renderRank(document.getElementById('rankOver'), newIdx);
+    renderRank(document.getElementById('rankStart'), -1);
+    const text = `星あつめで ${score} 点とったよ⭐ 夜空から降ってくる星をビンでキャッチするミニゲーム。あなたは何点とれる？`;
+    document.getElementById('shareLink').href =
+      'https://x.com/intent/post?text=' + encodeURIComponent(text) +
+      '&url=' + encodeURIComponent(GAME_URL) +
+      '&hashtags=' + encodeURIComponent('星あつめ');
     overScreen.hidden = false;
     setTimeout(() => document.getElementById('retryBtn').focus(), 50);
   }
