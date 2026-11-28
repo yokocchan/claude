@@ -1,0 +1,412 @@
+<title>星あつめ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<style>
+/* Layout: one-screen game — slim score bar on top, canvas sky fills the rest, overlays for start/over. Single dark night theme by choice. */
+:root {
+  --sky-top: #141a3d;
+  --sky-bottom: #2b2160;
+  --ink: #f3eedd;
+  --muted: #a9a6c9;
+  --gold: #ffcf5a;
+  --rose: #ff7a8a;
+  --panel: rgba(20, 24, 58, 0.82);
+  --font: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body {
+  background: var(--sky-top);
+  color: var(--ink);
+  font-family: var(--font);
+  overflow: hidden;
+  -webkit-user-select: none; user-select: none;
+  touch-action: none;
+}
+.app { height: 100%; display: flex; flex-direction: column; }
+.bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding-block: 10px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  background: var(--sky-top);
+  font-variant-numeric: tabular-nums;
+}
+.stat { display: flex; flex-direction: column; line-height: 1.1; }
+.stat .label { font-size: 11px; letter-spacing: 0.08em; color: var(--muted); }
+.stat .value { font-size: 22px; font-weight: 900; color: var(--gold); }
+.stat.right { align-items: flex-end; }
+.lives { font-size: 20px; letter-spacing: 2px; color: var(--rose); }
+.stage { position: relative; flex: 1; min-height: 0; }
+canvas { display: block; width: 100%; height: 100%; }
+.overlay {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.card {
+  background: var(--panel);
+  border: 1px solid rgba(255, 207, 90, 0.25);
+  border-radius: 20px;
+  padding: 28px 24px;
+  max-width: 340px; width: 100%;
+  text-align: center;
+  display: flex; flex-direction: column; gap: 14px;
+  backdrop-filter: blur(4px);
+}
+h1 { margin: 0; font-size: 40px; font-weight: 900; color: var(--gold); text-wrap: balance; letter-spacing: 0.04em; }
+h2 { margin: 0; font-size: 28px; font-weight: 900; text-wrap: balance; }
+.card p { margin: 0; font-size: 15px; line-height: 1.7; color: var(--ink); }
+.rules { display: grid; gap: 6px; font-size: 14px; text-align: left; margin: 0 auto; padding: 0; list-style: none; }
+.rules li { display: flex; align-items: center; gap: 10px; }
+.chip { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: rgba(255,255,255,0.08); font-size: 15px; }
+.muted { color: var(--muted) !important; font-size: 13px !important; }
+.big { font-size: 48px !important; font-weight: 900; color: var(--gold) !important; line-height: 1 !important; font-variant-numeric: tabular-nums; }
+button {
+  font: inherit; font-weight: 900; font-size: 18px;
+  color: #2a1d00; background: var(--gold);
+  border: 0; border-radius: 999px; padding: 14px 24px; cursor: pointer;
+  box-shadow: 0 4px 0 #c79a2a;
+  transition: transform .08s;
+}
+button:active { transform: translateY(3px); box-shadow: 0 1px 0 #c79a2a; }
+button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+</style>
+
+<div class="app">
+  <div class="bar">
+    <div class="stat"><span class="label">スコア</span><span class="value" id="score">0</span></div>
+    <div class="lives" id="lives" aria-label="ライフ">♥♥♥</div>
+    <div class="stat right"><span class="label">ハイスコア</span><span class="value" id="best">0</span></div>
+  </div>
+  <div class="stage" id="stage">
+    <canvas id="cv"></canvas>
+
+    <div class="overlay" id="startScreen">
+      <div class="card">
+        <h1>星あつめ</h1>
+        <p>夜空から降ってくる星を<br>ビンでキャッチしよう！</p>
+        <ul class="rules">
+          <li><span class="chip" style="color:var(--gold)">★</span>小さな星　+1点</li>
+          <li><span class="chip" style="color:#ffe9a8">✦</span>大きな金の星　+5点</li>
+          <li><span class="chip" style="color:var(--rose)">●</span>いん石はよけてね（3回でおわり）</li>
+        </ul>
+        <p class="muted">指でなぞる・マウス・←→キーで動かせます</p>
+        <button id="startBtn" type="button">スタート</button>
+      </div>
+    </div>
+
+    <div class="overlay" id="overScreen" hidden>
+      <div class="card">
+        <h2>おしまい</h2>
+        <p class="big" id="finalScore">0</p>
+        <p id="overMsg"></p>
+        <button id="retryBtn" type="button">もう一回</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  const stage = document.getElementById('stage');
+  const scoreEl = document.getElementById('score');
+  const bestEl = document.getElementById('best');
+  const livesEl = document.getElementById('lives');
+  const startScreen = document.getElementById('startScreen');
+  const overScreen = document.getElementById('overScreen');
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let W = 0, H = 0, dpr = 1;
+  let best = 0;
+  try { best = parseInt(localStorage.getItem('hoshi-best') || '0', 10) || 0; } catch (e) {}
+  bestEl.textContent = best;
+
+  // background twinkle stars
+  let bgStars = [];
+  function makeBg() {
+    bgStars = Array.from({ length: Math.round(W * H / 4000) }, () => ({
+      x: Math.random() * W, y: Math.random() * H,
+      r: Math.random() * 1.3 + 0.3, p: Math.random() * Math.PI * 2
+    }));
+  }
+
+  function resize() {
+    const r = stage.getBoundingClientRect();
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = r.width; H = r.height;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    jar.w = Math.max(64, Math.min(96, W * 0.18));
+    jar.h = jar.w * 0.95;
+    jar.y = H - jar.h - 18;
+    jar.x = Math.min(Math.max(jar.x || W / 2, jar.w / 2), W - jar.w / 2);
+    jar.tx = jar.x;
+    makeBg();
+  }
+
+  const jar = { x: 0, tx: 0, y: 0, w: 80, h: 76, glow: 0, shake: 0 };
+  let items = [], parts = [], floats = [];
+  let score = 0, lives = 3, running = false, t = 0, spawnT = 0, last = 0;
+  const keys = { left: false, right: false };
+
+  function reset() {
+    items = []; parts = []; floats = [];
+    score = 0; lives = 3; t = 0; spawnT = 0.4;
+    jar.x = jar.tx = W / 2;
+    updateHud();
+  }
+  function updateHud() {
+    scoreEl.textContent = score;
+    livesEl.textContent = '♥'.repeat(lives) + '♡'.repeat(3 - lives);
+  }
+
+  function spawn() {
+    const level = Math.min(t / 60, 1); // 0 → 1 over 60s
+    const roll = Math.random();
+    let type = 'star';
+    if (roll < 0.18 + level * 0.17) type = 'rock';
+    else if (roll > 0.92) type = 'gold';
+    const r = type === 'gold' ? 16 : type === 'rock' ? 15 + Math.random() * 6 : 11;
+    items.push({
+      type, r,
+      x: r + Math.random() * (W - r * 2),
+      y: -r * 2,
+      vy: (150 + level * 230 + Math.random() * 60) * (type === 'gold' ? 1.25 : 1) * (H / 700 + 0.3),
+      rot: Math.random() * 6, vr: (Math.random() - 0.5) * 4
+    });
+  }
+
+  function burst(x, y, color, n) {
+    if (reduceMotion) n = Math.min(n, 4);
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, s = 60 + Math.random() * 180;
+      parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 60, life: 0.6 + Math.random() * 0.4, max: 1, color });
+    }
+  }
+
+  function step(dt) {
+    t += dt;
+    // movement
+    const speed = 520;
+    if (keys.left) jar.tx -= speed * dt;
+    if (keys.right) jar.tx += speed * dt;
+    jar.tx = Math.min(Math.max(jar.tx, jar.w / 2), W - jar.w / 2);
+    jar.x += (jar.tx - jar.x) * Math.min(1, dt * 18);
+    jar.glow = Math.max(0, jar.glow - dt * 2);
+    jar.shake = Math.max(0, jar.shake - dt * 3);
+
+    spawnT -= dt;
+    if (spawnT <= 0) {
+      spawn();
+      const level = Math.min(t / 60, 1);
+      spawnT = 0.75 - level * 0.45 + Math.random() * 0.25;
+    }
+
+    const mouthL = jar.x - jar.w * 0.42, mouthR = jar.x + jar.w * 0.42;
+    for (let i = items.length - 1; i >= 0; i--) {
+      const it = items[i];
+      it.y += it.vy * dt; it.rot += it.vr * dt;
+      const hitY = it.y + it.r * 0.5 >= jar.y + 6 && it.y - it.r < jar.y + jar.h * 0.6;
+      const hitX = it.x > mouthL - it.r * 0.5 && it.x < mouthR + it.r * 0.5;
+      if (hitY && hitX) {
+        items.splice(i, 1);
+        if (it.type === 'rock') {
+          lives--; jar.shake = 1;
+          burst(it.x, jar.y, '#ff7a8a', 14);
+          floats.push({ x: it.x, y: jar.y - 10, text: 'いたっ！', color: '#ff7a8a', life: 1 });
+          updateHud();
+          if (lives <= 0) return gameOver();
+        } else {
+          const pts = it.type === 'gold' ? 5 : 1;
+          score += pts; jar.glow = 1;
+          burst(it.x, jar.y + 8, it.type === 'gold' ? '#fff1b8' : '#ffcf5a', it.type === 'gold' ? 22 : 10);
+          floats.push({ x: it.x, y: jar.y - 10, text: '+' + pts, color: '#ffcf5a', life: 1 });
+          updateHud();
+        }
+        continue;
+      }
+      if (it.y - it.r > H) items.splice(i, 1);
+    }
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i];
+      p.vy += 400 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+      if (p.life <= 0) parts.splice(i, 1);
+    }
+    for (let i = floats.length - 1; i >= 0; i--) {
+      const f = floats[i]; f.y -= 50 * dt; f.life -= dt * 1.2;
+      if (f.life <= 0) floats.splice(i, 1);
+    }
+  }
+
+  function starPath(x, y, r, rot, spikes = 5, inner = 0.45) {
+    ctx.beginPath();
+    for (let i = 0; i < spikes * 2; i++) {
+      const rr = i % 2 ? r * inner : r;
+      const a = rot + (i * Math.PI) / spikes - Math.PI / 2;
+      ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+    }
+    ctx.closePath();
+  }
+
+  function draw(now) {
+    // sky
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#141a3d'); g.addColorStop(1, '#2b2160');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    // moon
+    ctx.fillStyle = 'rgba(255, 240, 200, 0.10)';
+    ctx.beginPath(); ctx.arc(W * 0.82, H * 0.14, 46, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255, 240, 200, 0.85)';
+    ctx.beginPath(); ctx.arc(W * 0.82, H * 0.14, 26, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#1b1f48';
+    ctx.beginPath(); ctx.arc(W * 0.82 + 11, H * 0.14 - 6, 23, 0, Math.PI * 2); ctx.fill();
+    // twinkles
+    for (const s of bgStars) {
+      const a = reduceMotion ? 0.6 : 0.35 + 0.45 * Math.sin(now / 700 + s.p);
+      ctx.fillStyle = `rgba(255,255,255,${a})`;
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+    }
+    // ground hills
+    ctx.fillStyle = '#1a1640';
+    ctx.beginPath(); ctx.moveTo(0, H);
+    ctx.quadraticCurveTo(W * 0.25, H - 40, W * 0.5, H - 14);
+    ctx.quadraticCurveTo(W * 0.75, H - 34, W, H - 10);
+    ctx.lineTo(W, H); ctx.fill();
+
+    // items
+    for (const it of items) {
+      if (it.type === 'rock') {
+        ctx.strokeStyle = 'rgba(255,122,138,0.35)'; ctx.lineWidth = it.r * 0.9; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(it.x, it.y - it.r * 2.6); ctx.lineTo(it.x, it.y - it.r * 0.4); ctx.stroke();
+        ctx.fillStyle = '#6b4a5e';
+        ctx.beginPath(); ctx.arc(it.x, it.y, it.r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ff7a8a';
+        ctx.beginPath(); ctx.arc(it.x - it.r * 0.25, it.y - it.r * 0.25, it.r * 0.55, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#6b4a5e';
+        ctx.beginPath(); ctx.arc(it.x + it.r * 0.2, it.y + it.r * 0.1, it.r * 0.18, 0, Math.PI * 2); ctx.fill();
+      } else {
+        const gold = it.type === 'gold';
+        ctx.save();
+        ctx.shadowColor = gold ? '#fff1b8' : '#ffcf5a';
+        ctx.shadowBlur = gold ? 22 : 12;
+        ctx.fillStyle = gold ? '#fff1b8' : '#ffcf5a';
+        starPath(it.x, it.y, it.r, it.rot);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // jar
+    const sx = jar.shake ? Math.sin(now / 20) * 6 * jar.shake : 0;
+    const x = jar.x + sx, y = jar.y, w = jar.w, h = jar.h;
+    ctx.save();
+    if (jar.glow > 0) {
+      ctx.fillStyle = `rgba(255, 207, 90, ${0.25 * jar.glow})`;
+      ctx.beginPath(); ctx.ellipse(x, y + h * 0.55, w * 0.9, h * 0.7, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    // body
+    ctx.fillStyle = 'rgba(190, 220, 255, 0.18)';
+    ctx.strokeStyle = 'rgba(220, 235, 255, 0.85)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(x - w * 0.38, y + 8);
+    ctx.lineTo(x - w * 0.38, y + h * 0.18);
+    ctx.quadraticCurveTo(x - w * 0.5, y + h * 0.25, x - w * 0.5, y + h * 0.42);
+    ctx.lineTo(x - w * 0.5, y + h * 0.86);
+    ctx.quadraticCurveTo(x - w * 0.5, y + h, x - w * 0.36, y + h);
+    ctx.lineTo(x + w * 0.36, y + h);
+    ctx.quadraticCurveTo(x + w * 0.5, y + h, x + w * 0.5, y + h * 0.86);
+    ctx.lineTo(x + w * 0.5, y + h * 0.42);
+    ctx.quadraticCurveTo(x + w * 0.5, y + h * 0.25, x + w * 0.38, y + h * 0.18);
+    ctx.lineTo(x + w * 0.38, y + 8);
+    ctx.fill(); ctx.stroke();
+    // collected glow inside, grows with score
+    const fill = Math.min(score / 60, 1);
+    if (fill > 0) {
+      ctx.fillStyle = `rgba(255, 207, 90, ${0.35 + 0.3 * fill})`;
+      const fh = (h * 0.55) * fill;
+      ctx.fillRect(x - w * 0.47, y + h - 3 - fh, w * 0.94, fh);
+    }
+    // rim
+    ctx.fillStyle = '#c9a26b';
+    ctx.fillRect(x - w * 0.44, y, w * 0.88, 10);
+    // shine
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x - w * 0.32, y + h * 0.45); ctx.lineTo(x - w * 0.32, y + h * 0.78); ctx.stroke();
+    ctx.restore();
+
+    // particles
+    for (const p of parts) {
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 2.4, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    // floating text
+    ctx.textAlign = 'center';
+    ctx.font = '900 20px "Zen Maru Gothic", sans-serif';
+    for (const f of floats) {
+      ctx.globalAlpha = Math.max(0, f.life);
+      ctx.fillStyle = f.color;
+      ctx.fillText(f.text, f.x, f.y);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function loop(now) {
+    const dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+    if (running) step(dt);
+    draw(now);
+    requestAnimationFrame(loop);
+  }
+
+  function start() {
+    reset();
+    startScreen.hidden = true; overScreen.hidden = true;
+    running = true;
+  }
+
+  function gameOver() {
+    running = false;
+    let msg;
+    if (score > best) {
+      best = score; bestEl.textContent = best;
+      try { localStorage.setItem('hoshi-best', String(best)); } catch (e) {}
+      msg = 'ハイスコア更新！すごい！';
+    } else if (score >= 50) msg = '星あつめの達人ですね。';
+    else if (score >= 20) msg = 'いい調子！もっといけそう。';
+    else msg = 'コツをつかめばもっと集まるよ。';
+    document.getElementById('finalScore').textContent = score + ' 点';
+    document.getElementById('overMsg').textContent = msg;
+    overScreen.hidden = false;
+    setTimeout(() => document.getElementById('retryBtn').focus(), 50);
+  }
+
+  // input
+  function pointerTo(e) {
+    const r = cv.getBoundingClientRect();
+    jar.tx = e.clientX - r.left;
+  }
+  stage.addEventListener('pointerdown', pointerTo);
+  stage.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' || e.buttons || e.pressure) pointerTo(e); });
+  addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft' || e.key === 'a') { keys.left = true; e.preventDefault(); }
+    if (e.key === 'ArrowRight' || e.key === 'd') { keys.right = true; e.preventDefault(); }
+  });
+  addEventListener('keyup', (e) => {
+    if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = false;
+    if (e.key === 'ArrowRight' || e.key === 'd') keys.right = false;
+  });
+  document.getElementById('startBtn').addEventListener('click', start);
+  document.getElementById('retryBtn').addEventListener('click', start);
+
+  addEventListener('resize', resize);
+  resize();
+  requestAnimationFrame((n) => { last = n; loop(n); });
+})();
+</script>
