@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>発注ガード</title>
+<meta name="claude:search" content="フリーランスや小さな会社に仕事を発注するときの発注書（取引条件の明示書面）を作るツール。フリーランス法と取適法（改正下請法）のどちらがかかるかを判定し、記載漏れや60日の支払期日違反をチェックしながら、メールで送れる発注書の文面を作れる。左に入力フォーム、右に書類のプレビューが並ぶ。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&family=Inter:wght@400;600&family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--sky:#4fb3e8;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e8f1fa);--sub:light-dark(#4a5b70,#9fb3c8);--line:light-dark(#d6e2ee,#24384f);--card:light-dark(#f4f8fc,#11223a);--paper:light-dark(#ffffff,#0f1e33);--or:#ff7a1a;--ok:light-dark(#0b7a4b,#5fd39a);--bad:light-dark(#c2410c,#ff9a4d);--band:light-dark(#4fb3e8,#123a5c);--bandink:light-dark(#10223a,#e8f1fa)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,"Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,"Noto Sans JP",sans-serif;line-height:1.15;margin:0}
+.band{padding-block:clamp(24px,4vw,48px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--band);color:var(--bandink)}
+header h1{font-size:clamp(32px,5vw,48px);font-weight:700}
+header p{margin:8px 0 0;max-width:62ch;font-size:17px}
+.verdict{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
+.pill{background:light-dark(#ffffff,#0b1726);color:var(--ink);border-radius:14px;padding:12px 16px;flex:1 1 220px}
+.pill b{display:block;font-family:Outfit,"Noto Sans JP",sans-serif;font-size:20px}
+.pill small{color:var(--sub);font-size:14px}
+.pill.on b{color:var(--ink)}.pill.off b{color:var(--sub)}
+.pill .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;background:var(--sub)}
+.pill.on .dot{background:var(--or)}
+main .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:900px){main .wrap{grid-template-columns:minmax(0,1fr)}}
+fieldset{border:0;margin:0 0 22px;padding:0}
+legend{font-family:Outfit,"Noto Sans JP",sans-serif;font-weight:700;font-size:20px;margin-bottom:10px;padding:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+label{display:block;font-size:14px;color:var(--sub);font-weight:600}
+label.full{grid-column:1/-1}
+input,select,textarea{display:block;width:100%;margin-top:4px;font:16px/1.4 inherit;font-family:inherit;color:var(--ink);background:var(--paper);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+textarea{min-height:84px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.check{display:flex;gap:10px;align-items:center;color:var(--ink);font-weight:400;font-size:15px;min-height:44px}
+.check input{width:22px;height:22px;min-height:0;margin:0;flex:none;accent-color:var(--sky)}
+.hint{font-size:13px;color:var(--sub);margin:4px 0 0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+button{font:600 15px/1 Inter,"Noto Sans JP",sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.main{background:var(--or);border-color:var(--or);color:#10223a}
+.side{position:sticky;top:16px}
+@media(max-width:900px){.side{position:static}}
+.issues{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:8px}
+.issues li{padding:10px 14px;border-radius:10px;background:var(--card);font-size:15px;border-left:4px solid var(--line)}
+.issues li.bad{border-left-color:var(--or)}
+.issues li.ok{border-left-color:var(--ok)}
+.issues li b{color:var(--bad)}.issues li.ok b{color:var(--ok)}
+.paper{background:var(--paper);border:1.5px solid var(--line);border-radius:6px;padding:clamp(18px,3vw,32px);box-shadow:0 10px 30px light-dark(rgba(16,34,58,.10),rgba(0,0,0,.4))}
+.paper h2{text-align:center;font-size:24px;letter-spacing:.1em;margin-bottom:4px}
+.paper .sub{text-align:center;color:var(--sub);font-size:13px;margin:0 0 18px}
+.paper .to{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:14px;font-size:15px}
+.paper table{width:100%;border-collapse:collapse;font-size:15px}
+.paper th{width:9.5em;text-align:left;vertical-align:top;padding:8px 10px 8px 0;color:var(--sub);font-weight:600;border-top:1px solid var(--line)}
+.paper td{padding:8px 0;border-top:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}
+.paper td.miss{color:var(--bad);font-weight:600}
+.paper .foot{font-size:13px;color:var(--sub);margin-top:14px;white-space:pre-wrap}
+@media(max-width:520px){.paper th{width:6.5em}}
+.toast{min-height:22px;font-size:14px;color:var(--ok);margin-top:8px}
+section.band{background:var(--card)}
+.duties{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:16px}
+.duty{background:var(--paper);border-radius:14px;padding:16px 18px}
+.duty h3{font-size:18px;margin-bottom:6px}
+.duty ul{margin:0;padding-left:1.2em;font-size:15px}
+.duty .tag{display:inline-block;font-size:13px;font-weight:600;color:var(--bad);margin-bottom:4px}
+footer.band{font-size:13px;color:var(--sub)}
+footer a{color:inherit}
+.sample{font-size:13px;color:var(--sub);margin:-8px 0 14px}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap">
+  <h1>発注ガード</h1>
+  <p>フリーランスや小さな会社に仕事を頼むときの「発注書」を、法律のチェック付きで作れます。かかる法律を判定し、書き漏れや支払期日の違反をその場で知らせます。</p>
+  <div class="verdict" id="verdict"></div>
+ </div>
+</header>
+
+<main class="band">
+ <div class="wrap">
+  <form id="f" autocomplete="off">
+   <div class="bar">
+    <select id="preset" aria-label="サンプルを選ぶ" style="flex:1 1 220px;margin:0">
+     <option value="">サンプルを読み込む…</option>
+    </select>
+    <button type="button" id="clear">入力をすべて消す</button>
+   </div>
+   <p class="sample" id="samplenote">いま表示しているのはサンプルの入力です。</p>
+
+   <fieldset>
+    <legend>1. 発注する側（あなた）</legend>
+    <div class="grid">
+     <label>形態<select id="b_type"><option value="corp">法人</option><option value="indiv">個人事業主</option></select></label>
+     <label>資本金（万円）<input id="b_cap" type="number" min="0" inputmode="numeric"></label>
+     <label>常時使用する従業員数<input id="b_emp" type="number" min="0" inputmode="numeric"></label>
+     <label class="full check"><input id="b_staff" type="checkbox"> 従業員を雇っている、または役員が2人以上いる</label>
+    </div>
+    <p class="hint">従業員とは、週20時間以上・31日以上の雇用が見込まれる人です。</p>
+   </fieldset>
+
+   <fieldset>
+    <legend>2. 受注する側（相手）</legend>
+    <div class="grid">
+     <label class="full">相手の形態<select id="s_type">
+      <option value="fl">個人で、従業員を雇っていない</option>
+      <option value="fl1">法人だが、代表者1人だけで従業員もいない</option>
+      <option value="indiv">個人で、従業員を雇っている</option>
+      <option value="corp">法人（上記以外）</option>
+     </select></label>
+     <label>資本金（万円）<input id="s_cap" type="number" min="0" inputmode="numeric"></label>
+     <label>常時使用する従業員数<input id="s_emp" type="number" min="0" inputmode="numeric"></label>
+    </div>
+   </fieldset>
+
+   <fieldset>
+    <legend>3. 仕事の種類</legend>
+    <div class="grid">
+     <label class="full">内容<select id="cat">
+      <option value="info">デザイン・イラスト・文章・動画などの制作</option>
+      <option value="prog">システム・アプリ・Webサイトの開発（プログラム）</option>
+      <option value="svc">サービスの提供（講師・施術・コンサル・清掃など）</option>
+      <option value="trans">運送・配送</option>
+      <option value="mfg">物の製造・加工・修理</option>
+      <option value="cons">建設工事</option>
+     </select></label>
+     <label class="full check"><input id="resale" type="checkbox"> 自社が顧客に売る商品・サービスの一部として頼む</label>
+    </div>
+    <p class="hint">自社の中だけで使うものを頼む場合、取適法の対象外になることが多いです（フリーランス法は対象）。</p>
+   </fieldset>
+
+   <fieldset>
+    <legend>4. 発注の中身</legend>
+    <div class="grid">
+     <label>発注者名<input id="d_bname"></label>
+     <label>受注者名<input id="d_sname"></label>
+     <label class="full">件名<input id="d_title"></label>
+     <label class="full">業務の内容（何を、どの品質で、どれだけ）<textarea id="d_detail"></textarea></label>
+     <label>報酬額（円）<input id="d_amount" type="number" min="0" inputmode="numeric"></label>
+     <label>消費税<select id="d_tax"><option value="ex">税抜（別途消費税）</option><option value="in">税込</option></select></label>
+     <label>発注日（業務委託をした日）<input id="d_order" type="date"></label>
+     <label>納期・役務を受ける日<input id="d_deliv" type="date"></label>
+     <label class="full">納品・役務提供の場所<input id="d_place"></label>
+     <label class="full check"><input id="d_insp" type="checkbox"> 納品物の検査をする</label>
+     <label>検査完了日<input id="d_inspdate" type="date"></label>
+     <label>支払期日<input id="d_pay" type="date"></label>
+     <label>支払方法<select id="d_method"><option value="bank">銀行振込</option><option value="cash">現金</option><option value="denshi">電子記録債権</option><option value="tegata">手形</option><option value="other">その他</option></select></label>
+     <label>契約期間（か月、単発なら0）<input id="d_months" type="number" min="0" inputmode="numeric"></label>
+     <label class="full check"><input id="d_re" type="checkbox"> 元請から受けた仕事の再委託である</label>
+     <label>元請からの支払期日<input id="d_orgpay" type="date"></label>
+     <label class="full">その他の条件（知的財産の扱い、修正回数など）<textarea id="d_note"></textarea></label>
+    </div>
+   </fieldset>
+  </form>
+
+  <aside class="side">
+   <ul class="issues" id="issues" aria-live="polite"></ul>
+   <div class="paper" id="paper"></div>
+   <div class="bar" style="margin-top:14px">
+    <button type="button" class="main" id="copyDoc">発注書の文面をコピー</button>
+    <button type="button" id="copyMail">送付メールをコピー</button>
+   </div>
+   <div class="toast" id="toast" role="status"></div>
+  </aside>
+ </div>
+</main>
+
+<section class="band">
+ <div class="wrap">
+  <h2 style="font-size:clamp(26px,3.5vw,36px)">この発注で守ること</h2>
+  <div class="duties" id="duties"></div>
+ </div>
+</section>
+
+<footer class="band">
+ <div class="wrap">
+  <p>発注ガード β版。2026年12月時点の公開資料をもとにした簡易判定で、法的助言ではありません。資本金・従業員数の境目や、自社利用・建設業の扱いなど個別の事情は、公正取引委員会・中小企業庁の資料や専門家で確認してください。入力内容はこのブラウザの中にだけ保存されます。</p>
+  <p>参考：<a href="https://www.jftc.go.jp/freelancelaw_2026/index.html">公正取引委員会 フリーランス法特設サイト</a>、<a href="https://www.pref.saitama.lg.jp/a0801/shitaukehoukaisei.html">取適法の解説（埼玉県）</a></p>
+ </div>
+</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const KEY='hatchu-guard-v1';
+const ids=['b_type','b_cap','b_emp','b_staff','s_type','s_cap','s_emp','cat','resale','d_bname','d_sname','d_title','d_detail','d_amount','d_tax','d_order','d_deliv','d_place','d_insp','d_inspdate','d_pay','d_method','d_months','d_re','d_orgpay','d_note'];
+
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{if(!s)return null;const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const jp=s=>{const d=parse(s);return d?d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日':''};
+const today=new Date();today.setHours(0,0,0,0);
+const T=n=>iso(add(today,n));
+const yen=n=>Number(n).toLocaleString('ja-JP')+'円';
+
+const presets={
+ web:{label:'Web制作会社 → フリーランスのデザイナー',v:{b_type:'corp',b_cap:'500',b_emp:'12',b_staff:true,s_type:'fl',s_cap:'',s_emp:'0',cat:'info',resale:true,d_bname:'株式会社サンプルデザイン',d_sname:'山田 花子',d_title:'飲食店サイトのトップページデザイン',d_detail:'PC・スマホ用トップページのデザインカンプ一式（Figma形式）\n修正は2回まで',d_amount:'150000',d_tax:'ex',d_order:T(0),d_deliv:T(21),d_place:'電子メールでのデータ納品',d_insp:true,d_inspdate:T(28),d_pay:T(90),d_method:'bank',d_months:'0',d_re:false,d_orgpay:'',d_note:'著作権は報酬の支払い完了時に発注者へ移転する'}},
+ salon:{label:'美容サロン → 業務委託の美容師',v:{b_type:'indiv',b_cap:'',b_emp:'3',b_staff:true,s_type:'fl',s_cap:'',s_emp:'0',cat:'svc',resale:true,d_bname:'ヘアサロン サンプル',d_sname:'佐藤 健',d_title:'店舗での施術業務（業務委託）',d_detail:'カット・カラー等の施術\n毎週火・金・土 10時〜19時',d_amount:'',d_tax:'in',d_order:T(0),d_deliv:T(30),d_place:'ヘアサロン サンプル 店舗',d_insp:false,d_inspdate:'',d_pay:T(55),d_method:'bank',d_months:'12',d_re:false,d_orgpay:'',d_note:'報酬は月間施術売上の40%（毎月末締め、翌月25日払い）'}},
+ build:{label:'工務店 → 一人親方の内装職人',v:{b_type:'corp',b_cap:'1000',b_emp:'5',b_staff:true,s_type:'fl',s_cap:'',s_emp:'0',cat:'cons',resale:true,d_bname:'有限会社サンプル工務店',d_sname:'鈴木 一郎',d_title:'住宅リフォーム 内装工事',d_detail:'1階LDKのクロス張替え（約80㎡）\n材料は発注者支給',d_amount:'240000',d_tax:'ex',d_order:T(0),d_deliv:T(14),d_place:'施主宅（住所は別紙）',d_insp:true,d_inspdate:T(17),d_pay:T(50),d_method:'tegata',d_months:'0',d_re:true,d_orgpay:T(40),d_note:''}},
+ dev:{label:'IT企業 → 個人エンジニア（再委託）',v:{b_type:'corp',b_cap:'8000',b_emp:'150',b_staff:true,s_type:'fl1',s_cap:'100',s_emp:'0',cat:'prog',resale:true,d_bname:'サンプルシステムズ株式会社',d_sname:'合同会社タナカ開発',d_title:'予約管理アプリの機能追加',d_detail:'キャンセル待ち機能の設計・実装・単体テスト\n仕様書 v1.2 に準拠',d_amount:'600000',d_tax:'ex',d_order:T(0),d_deliv:T(45),d_place:'指定のGitリポジトリ',d_insp:true,d_inspdate:T(52),d_pay:T(100),d_method:'bank',d_months:'2',d_re:false,d_orgpay:'',d_note:''}}
+};
+$('preset').insertAdjacentHTML('beforeend',Object.entries(presets).map(([k,p])=>`<option value="${k}">${p.label}</option>`).join(''));
+
+function read(){const s={};for(const i of ids){const e=$(i);s[i]=e.type==='checkbox'?e.checked:e.value}return s}
+function write(s){for(const i of ids){const e=$(i);if(!(i in s))continue;if(e.type==='checkbox')e.checked=!!s[i];else e.value=s[i]??''}}
+function save(s){try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
+function load(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}}
+
+// どの法律がかかるか
+function judge(s){
+ const sellerFL=s.s_type==='fl'||s.s_type==='fl1';
+ const buyerSpecified=s.b_staff; // 特定業務委託事業者
+ const fl={on:sellerFL,full:sellerFL&&buyerSpecified};
+ const groupA=['prog','trans','mfg'].includes(s.cat);
+ const capHi=groupA?30000:5000, empHi=groupA?300:100;
+ const bc=+s.b_cap||0,be=+s.b_emp||0,sc=+s.s_cap||0,se=+s.s_emp||0;
+ const sellerIndiv=s.s_type==='fl'||s.s_type==='indiv';
+ let tk=false,why='';
+ if(s.cat==='cons'){why='建設工事は取適法の対象外（建設業法で規律）'}
+ else if(s.b_type!=='corp'){why='発注者が個人事業主のため対象外'}
+ else if(!s.resale){why='自社利用の発注は対象外の可能性が高い'}
+ else{
+  const byCap=(bc>capHi&&(sellerIndiv||sc<=capHi))||(bc>1000&&bc<=capHi&&(sellerIndiv||sc<=1000));
+  const byEmp=be>empHi&&(se<=empHi);
+  tk=byCap||byEmp;
+  why=tk?(byCap?'資本金の基準に該当':'従業員数の基準に該当'):'資本金・従業員数の基準に当たらない';
+ }
+ return{fl,tk,tkWhy:why,groupA,sellerFL};
+}
+
+function check(s,j){
+ const out=[];
+ const need=j.fl.on||j.tk;
+ const miss=(cond,msg)=>{if(cond)out.push({bad:true,t:msg})};
+ if(need){
+  miss(!s.d_bname||!s.d_sname,'発注者と受注者の名称が必要です');
+  miss(!s.d_detail,'業務の内容（給付の内容）が必要です');
+  miss(!s.d_amount&&!s.d_note,'報酬額、または報酬の算定方法が必要です');
+  miss(!s.d_order,'業務委託をした日（発注日）が必要です');
+  miss(!s.d_deliv,'納期（給付を受領する日・役務を受ける日）が必要です');
+  miss(!s.d_place,'納品・役務提供の場所が必要です');
+  miss(s.d_insp&&!s.d_inspdate,'検査をする場合は検査完了日が必要です');
+  miss(!s.d_pay,'支払期日が必要です');
+ }
+ const sixty=j.fl.full||j.tk;
+ const deliv=parse(s.d_deliv),pay=parse(s.d_pay);
+ let limit=null;
+ if(sixty&&deliv){
+  limit=add(deliv,59);
+  if(j.fl.full&&!j.tk&&s.d_re&&s.d_orgpay){limit=add(parse(s.d_orgpay),29)}
+  if(pay&&pay>limit)out.push({bad:true,t:`支払期日が遅すぎます。${jp(iso(limit))}までにしてください（${s.d_re&&j.fl.full&&!j.tk&&s.d_orgpay?'再委託の特例：元請の支払期日から30日以内':'受領日を1日目として60日以内'}）`});
+ }
+ if(pay&&deliv&&pay<deliv)out.push({bad:true,t:'支払期日が納期より前になっています。日付を確認してください'});
+ if(j.tk&&s.d_method==='tegata')out.push({bad:true,t:'取適法の対象取引では、手形での支払いは禁止です（2026年1月から）'});
+ else if(s.d_method==='tegata')out.push({bad:true,t:'手形払いは避けましょう。支払期日までに現金化できる方法にしてください'});
+ if(s.d_method==='denshi')out.push({bad:false,t:'電子記録債権で払う場合、支払期日までに満額を現金化できるようにし、その方法を書面に書いてください'});
+ if(j.fl.on&&!j.fl.full&&!j.tk)out.push({bad:false,t:'あなたに従業員がいないため、60日ルールはかかりません。ただし早めの支払いが望ましいです'});
+ if(!need)out.push({bad:false,t:'この取引は両法の対象外と判定しました。トラブル予防のため発注書は残しておきましょう'});
+ if(!out.some(o=>o.bad))out.unshift({ok:true,t:'必要な記載事項はそろっています'});
+ return{out,limit};
+}
+
+function duties(s,j){
+ const m=+s.d_months||0,list=[];
+ if(j.tk)list.push({tag:'取適法',h:'発注者の4つの義務',li:['発注後すぐに書面（メール可）で条件を示す','受領日から60日以内に支払期日を定める','取引記録を作って2年間保存する','支払いが遅れたら年14.6%の遅延利息を払う']},{tag:'取適法',h:'やってはいけないこと',li:['受領拒否・支払遅延・不当な減額・返品','手形での支払い','価格交渉に応じず一方的に代金を決める','買いたたき、不当な経済上の利益の要求']});
+ if(j.fl.on)list.push({tag:'フリーランス法',h:'取引条件の明示',li:['発注したら直ちに条件を書面かメール等で示す','相手から書面を求められたら交付する','金額が後で決まる場合は、決まり次第すぐ示す']});
+ if(j.fl.full)list.push({tag:'フリーランス法',h:'従業員がいる発注者の義務',li:['受領日から60日以内に報酬を払う','募集情報を正確に表示する','ハラスメントの相談体制を整える'].concat(m>=1?['1か月以上の発注では、受領拒否・減額・返品・買いたたきなど7つの行為が禁止']:[]).concat(m>=6?['6か月以上の発注では、中途解除や更新しないときは30日前までに予告する','育児・介護との両立に配慮する']:[])});
+ if(!list.length)list.push({tag:'参考',h:'両法の対象外でも',li:['発注書で条件を残すとトラブルを防げる','建設工事は建設業法の書面義務（契約書）を確認する']});
+ if(s.cat==='cons')list.push({tag:'建設業法',h:'建設工事の場合',li:['工事内容・請負代金・工期などを記した契約書を交わす','一人親方への発注はフリーランス法も同時にかかる']});
+ return list;
+}
+
+function rows(s,j){
+ const amt=s.d_amount?yen(s.d_amount)+(s.d_tax==='ex'?'（税抜・別途消費税）':'（税込）'):(s.d_note?'その他の条件欄の算定方法による':'');
+ const methods={bank:'銀行振込（振込手数料は発注者負担）',cash:'現金',denshi:'電子記録債権（支払期日までに満額現金化可能なもの）',tegata:'手形',other:'その他'};
+ const r=[['業務の内容',s.d_detail],['報酬額',amt],['業務委託をした日',jp(s.d_order)],[s.cat==='svc'?'役務を受ける日':'納期',jp(s.d_deliv)],['場所',s.d_place]];
+ if(s.d_insp)r.push(['検査完了日',jp(s.d_inspdate)]);
+ r.push(['支払期日',jp(s.d_pay)],['支払方法',methods[s.d_method]]);
+ if(+s.d_months>0)r.push(['契約期間',s.d_months+'か月']);
+ if(s.d_re&&j.fl.full&&!j.tk&&s.d_orgpay)r.push(['再委託の明示','本件は再委託です。元委託者からの支払期日：'+jp(s.d_orgpay)]);
+ if(s.d_note)r.push(['その他の条件',s.d_note]);
+ return r;
+}
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const lawLine=j=>[j.tk?'中小受託取引適正化法（取適法）第4条':'',j.fl.on?'フリーランス・事業者間取引適正化等法 第3条':''].filter(Boolean).join('、');
+
+let cur=null;
+function render(){
+ const s=read();save(s);
+ const j=judge(s),c=check(s,j);cur={s,j};
+ $('verdict').innerHTML=[
+  {on:j.fl.on,h:'フリーランス法',t:j.fl.on?(j.fl.full?'対象（60日ルールなど全義務）':'対象（条件の明示義務のみ）'):'対象外（相手が従業員を雇っている、または法人）'},
+  {on:j.tk,h:'取適法',t:(j.tk?'対象：':'対象外：')+j.tkWhy}
+ ].map(p=>`<div class="pill ${p.on?'on':'off'}"><b><span class="dot"></span>${p.h}</b><small>${esc(p.t)}</small></div>`).join('');
+ $('issues').innerHTML=c.out.map(o=>`<li class="${o.ok?'ok':o.bad?'bad':''}">${o.ok?'<b>OK</b> ':o.bad?'<b>要修正</b> ':''}${esc(o.t)}</li>`).join('');
+ const r=rows(s,j);
+ $('paper').innerHTML=`<h2>発 注 書</h2><p class="sub">${esc(lawLine(j)?'取引条件の明示（'+lawLine(j)+'）':'取引条件の明示')}</p>
+ <div class="to"><span>${esc(s.d_sname||'受注者名')} 様</span><span>${esc(jp(s.d_order))}<br>${esc(s.d_bname||'発注者名')}</span></div>
+ <p style="margin:0 0 12px;font-size:15px">件名：${esc(s.d_title||'')}<br>下記のとおり発注いたします。</p>
+ <table>${r.map(([k,v])=>`<tr><th>${esc(k)}</th><td class="${v?'':'miss'}">${v?esc(v):'未記入'}</td></tr>`).join('')}</table>
+ <p class="foot">${c.limit?'法令上の支払期日の上限：'+esc(jp(iso(c.limit))):''}</p>`;
+ $('duties').innerHTML=duties(s,j).map(d=>`<div class="duty"><span class="tag">${d.tag}</span><h3>${d.h}</h3><ul>${d.li.map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('');
+}
+
+function docText(){
+ const{s,j}=cur;
+ const r=rows(s,j).map(([k,v])=>`■${k}\n${v||'（未記入）'}`).join('\n\n');
+ return `発注書\n${lawLine(j)?'（'+lawLine(j)+'に基づく取引条件の明示）\n':''}\n${s.d_sname} 様\n\n${jp(s.d_order)}\n${s.d_bname}\n\n件名：${s.d_title}\n下記のとおり発注いたします。\n\n${r}\n`;
+}
+function mailText(){
+ const{s}=cur;
+ return `件名：【発注書】${s.d_title}\n\n${s.d_sname} 様\n\nいつもお世話になっております。${s.d_bname}です。\n下記の案件について、本メールをもって発注いたします。\n取引条件は以下の発注書のとおりです。内容をご確認のうえ、ご不明点があればご連絡ください。\nなお、書面での交付をご希望の場合はお申し付けください。\n\n----------\n${docText()}----------\n`;
+}
+async function copy(t,msg){
+ try{await navigator.clipboard.writeText(t);$('toast').textContent=msg}
+ catch(e){$('toast').textContent='コピーできませんでした。プレビューを選択してコピーしてください'}
+}
+
+$('f').addEventListener('input',()=>{$('samplenote').hidden=true;render()});
+$('f').addEventListener('submit',e=>e.preventDefault());
+$('preset').addEventListener('change',e=>{const p=presets[e.target.value];if(p){write(p.v);$('samplenote').hidden=false;render()}e.target.value=''});
+$('clear').addEventListener('click',()=>{const blank={};for(const i of ids)blank[i]='';Object.assign(blank,{b_type:'corp',s_type:'fl',cat:'info',d_tax:'ex',d_method:'bank',d_order:T(0),b_staff:false,resale:false,d_insp:false,d_re:false});write(blank);$('samplenote').hidden=true;render()});
+$('copyDoc').addEventListener('click',()=>copy(docText(),'発注書の文面をコピーしました'));
+$('copyMail').addEventListener('click',()=>copy(mailText(),'送付メールをコピーしました'));
+
+const saved=load();
+if(saved){write(saved);$('samplenote').hidden=true}else write(presets.web.v);
+render();
+}
+</script>
+</body>
+</html>
