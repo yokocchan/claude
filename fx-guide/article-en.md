@@ -48,7 +48,7 @@ This method is especially suited to people who:
 
 My style is swing trading. I don't close trades within minutes or hours. I hold positions for several days while watching the market's direction.
 
-**[Figure 1: USD/JPY daily chart]**
+<figure><img src="images/fig1-daily.png"><figcaption><b>Figure 1:</b> USD/JPY daily chart (Gaitame.com app). The circles mark the entries described below.</figcaption></figure>
 
 For example, in February 2026 I made these trades:
 
@@ -102,7 +102,7 @@ Now let's get into the direction check, entry timing, and take-profit timing.
 
 ## Step 1: Decide the direction (should I buy or sell now?)
 
-**[Figure 2: Position ratio screen in the Gaitame.com app]**
+<figure><img src="images/fig2-position-ratio.png"><figcaption><b>Figure 2:</b> The position ratio screen in the Gaitame.com app. Orange = Buy (long), blue = Sell (short). The highlighted tab at the top right is "Position ratio info" (ポジション比率情報). The circles show moments when one side reached about 60%.</figcaption></figure>
 
 In the Gaitame.com app:
 
@@ -144,6 +144,7 @@ Yes — the **1-minute** chart.
 The price distance that triggers an entry is slightly different for buys and sells.
 
 > **When these rules don't apply:**
+>
 > - Right after economic data releases, or during currency interventions — when price action is wild, these patterns rarely work. I tried it after a data release once and got badly burned.
 > - When the entry condition appears right as the market opens or right before it closes.
 
@@ -162,7 +163,7 @@ The price distance that triggers an entry is slightly different for buys and sel
 
 That's hard to picture from text alone, so here's an example of case ②: a 1-minute candle closing above the range 8 pips or more above its low.
 
-**[Figure 3: USD/JPY 1-minute chart]**
+<figure><img src="images/fig3-1min.png"><figcaption><b>Figure 3:</b> USD/JPY 1-minute chart. The green line marks 157.987, the low of the 21:22 candle. (The Japanese text at the top is a news ticker and can be ignored.)</figcaption></figure>
 
 - I've drawn a line at **157.987** to make it easy to see. That's the low of the **21:22** candle.
 - This is the 1-minute chart before the range breakout.
@@ -185,6 +186,7 @@ In the actual chart, though, the rise stopped around 158.078, so there was no ad
 However, if the 21:24 candle **closes above the 21:23 high** with a rise of less than 8 pips, condition **①a** applies again. So if any candle from 21:25 onward rises 6 pips, I average in.
 
 **Simple version:**
+
 - **Breakout + bullish candles keep coming → 6 pips**
 - **Everything else → 8 pips**
 
@@ -204,6 +206,7 @@ The basic idea is the same as for selling. Only the distances are different.
 → **Buy the moment that candle falls about 10 pips or more from its high.**
 
 **Simple version:**
+
 - **Breakout + bearish candles keep coming → 8 pips**
 - **Everything else → 10 pips**
 
