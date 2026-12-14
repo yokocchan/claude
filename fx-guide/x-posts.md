@@ -1,0 +1,116 @@
+# X（旧Twitter）投稿文：FXガイド用
+
+`[LINK]` は Gumroad の商品URLに差し替えてください。
+リンクを貼るのは「固定スレッドの最後」だけにして、ふだんの投稿にはリンクを付けません。
+
+---
+
+## プロフィール文（Bio）
+```
+USD/JPY swing trader from Japan 🇯🇵 No indicators: just position ratios and the 1-minute chart. Sharing what I've learned. Not financial advice.
+```
+
+## 固定スレッド（5投稿）
+1つ目を投稿したら、その投稿に「返信」する形で2つ目、3つ目…とつなげます。最後に1つ目を「プロフィールに固定」します。
+
+**1/5**
+```
+I trade USD/JPY with no indicators and no moving averages.
+
+I only look at two things:
+• how other traders are positioned
+• the 1-minute chart
+
+Here's the simple idea behind it 🧵
+```
+
+**2/5**
+```
+Step 1: Direction
+
+I check the long/short position ratio for USD/JPY.
+
+When one side reaches about 60%, I start preparing a trade.
+
+(The exact rules for buys and sells are different.)
+```
+
+**3/5**
+```
+Step 2: Timing
+
+I use the 1-minute chart.
+
+After a range breakout, I enter when a candle stretches a set number of pips from its low or high.
+
+No guessing. No "it feels cheap."
+```
+
+**4/5**
+```
+Step 3: Wait
+
+If the conditions don't appear, I don't trade.
+
+Missed the move? Let it go.
+
+Fewer trades, calmer mind. The patient trader wins.
+```
+
+**5/5**
+```
+I put the full method in a short guide: exact pip rules, a worked 1-minute chart example, and when NOT to use it.
+
+[LINK]
+
+Not financial advice. Trade at your own risk.
+```
+
+---
+
+## ふだんの投稿（1日1つ、リンクなし）
+
+**1日目**
+```
+Missed the entry? Let it go.
+
+In my experience, USD/JPY often comes back and gives you another chance.
+
+The patient trader wins.
+```
+
+**2日目**
+```
+I don't use indicators or moving averages.
+
+Not because they're bad. I just found I only need two things: positioning and price.
+```
+
+**3日目**
+```
+Never go all-in on one entry.
+
+Build the position in parts. The market can fake you out the day after you enter.
+```
+
+**4日目**
+```
+My entry rules don't apply right after big data releases or interventions.
+
+I learned that the hard way.
+```
+
+**5日目**
+```
+Sometimes I take profit the moment I enter the other way: closing my shorts as I open new longs.
+
+One decision, two actions.
+```
+
+---
+
+## コツ
+- ハッシュタグは1〜2個だけ（例：`#forex` `#USDJPY`）
+- チャートの画像を付けるときは、「なぜそこで入ったか」を一言そえる
+- 「いくら儲かった」という自慢は書かない（信用されにくい）
+- 海外のFXトレーダーの投稿に、短くコメントする（英語は一緒に作ります）
