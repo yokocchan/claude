@@ -1,6 +1,6 @@
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
-const root = __dirname, out = path.join(root, 'frames');
+const root = __dirname, PAGE = process.env.PAGE || 'index.html', out = path.resolve(root, process.env.OUT || 'frames');
 const FPS = 30, DURATION = 10, ONLY = process.argv[2]; // optional: comma list of times for preview
 fs.mkdirSync(out, { recursive: true });
 const types = { '.html': 'text/html', '.js': 'text/javascript' };
@@ -14,7 +14,7 @@ const server = http.createServer((req, res) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   page.on('console', m => console.log('page:', m.text()));
   page.on('pageerror', e => console.log('pageerror:', e.message));
-  await page.goto('http://localhost:8765/index.html');
+  await page.goto('http://localhost:8765/' + PAGE + '');
   await page.waitForFunction(() => window.ready === true, null, { timeout: 60000 });
   const times = ONLY ? ONLY.split(',').map(Number) : [...Array(FPS * DURATION).keys()].map(i => i / FPS);
   const canvas = await page.$('canvas');
