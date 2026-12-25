@@ -114,3 +114,57 @@ One decision, two actions.
 - チャートの画像を付けるときは、「なぜそこで入ったか」を一言そえる
 - 「いくら儲かった」という自慢は書かない（信用されにくい）
 - 海外のFXトレーダーの投稿に、短くコメントする（英語は一緒に作ります）
+
+---
+
+## ふだんの投稿 その2（6〜10日目、リンクなし）
+
+**6日目**
+```
+Why the 1-minute chart for a swing trade?
+
+The daily chart tells me where we might be going.
+The 1-minute chart tells me exactly when to get in.
+
+Big picture, small trigger.
+```
+
+**7日目（質問で返信をもらう）**
+```
+Question for USD/JPY traders:
+
+Do you check positioning data (how many traders are long vs short) before you enter?
+
+Or is it pure price action for you?
+```
+
+**8日目**
+```
+Trading USD/JPY from Japan, intervention risk is always in the back of my mind.
+
+When price is moving wildly, my rules simply don't apply. I step back and wait.
+```
+
+**9日目**
+```
+A simple rule that changed my trading:
+
+If my entry conditions don't show up, I don't trade that day.
+
+No setup is also a decision.
+```
+
+**10日目**
+```
+Things I don't use:
+• moving averages
+• RSI / MACD
+• ten indicators on one chart
+
+Things I do use:
+• positioning
+• the 1-minute chart
+• patience
+
+Simple doesn't mean easy. Waiting is the hard part.
+```
