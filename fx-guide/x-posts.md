@@ -123,7 +123,7 @@ One decision, two actions.
 ```
 Why the 1-minute chart for a swing trade?
 
-The daily chart tells me where we might be going.
+Positioning tells me which way to trade.
 The 1-minute chart tells me exactly when to get in.
 
 Big picture, small trigger.
