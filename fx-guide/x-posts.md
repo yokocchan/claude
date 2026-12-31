@@ -168,3 +168,58 @@ Things I do use:
 
 Simple doesn't mean easy. Waiting is the hard part.
 ```
+
+---
+
+## ふだんの投稿 その3（11〜15日目、リンクなし）
+
+**11日目**
+```
+Before every trade, I ask two separate questions:
+
+1. Should I be buying or selling right now?
+2. When exactly do I get in?
+
+Mixing them up is how I used to lose.
+```
+
+**12日目**
+```
+Markets change.
+
+The positioning level where USD/JPY used to turn was around 60%. Lately I've seen sharp drops at around 45%.
+
+A rule is a starting point, not a promise. Keep watching.
+```
+
+**13日目**
+```
+Two times I never use my entry rules:
+
+• right as the market opens
+• right before it closes
+
+Price moves there don't mean what they normally mean.
+```
+
+**14日目（質問で返信をもらう）**
+```
+Question for traders:
+
+What's the hardest part for you?
+
+• finding the entry
+• holding the position
+• taking profit
+
+For me, it's waiting for the entry.
+```
+
+**15日目**
+```
+When you follow your rules and enter, give yourself credit.
+
+Win or lose, that trade was a good decision.
+
+Fewer, cleaner entries. Calmer mind.
+```
